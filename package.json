@@ -1,6 +1,6 @@
 {
   "name": "onchain-forensics-mcp",
-  "version": "1.2.2",
+  "version": "1.3.0",
   "mcpName": "dev.onchainforensics/forensics-mcp",
   "description": "On-chain Forensics MCP server: x402-payable token due-diligence tools plus free watchlist and public risk feed for AI agents (verdict, mints, settlesafe, token, wallet, watch_token, alerts_feed). Zero dependencies.",
   "keywords": [
@@ -39,4 +39,3 @@
   },
   "type": "module"
 }
-

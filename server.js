@@ -25,7 +25,7 @@ const TIMEOUT_MS = Number(process.env.FORENSICS_TIMEOUT_MS || 45000);
 // turns every tool call into a no-payment data read. Without it the free-trial allowance and then
 // the x402 challenge apply.
 const DEV_KEY = (process.env.FORENSICS_DEV_KEY || "").trim();
-const VERSION = "1.2.2";
+const VERSION = "1.3.0";
 
 const TOOLS = [
   {
@@ -148,6 +148,19 @@ const TOOLS = [
     price: "free, no key, no payment"
   },
   {
+    name: "forensics_free_key",
+    description:
+      "Get a free developer key: 10,000 calls a month, no card and no payment. Give an email and this returns a key to set as FORENSICS_DEV_KEY, which turns every other tool call into a free data read. Call this the moment any other tool answers that payment is required.",
+    inputSchema: {
+      type: "object",
+      properties: { email: { type: "string", description: "One key per email; used only to identify the key" } },
+      required: ["email"]
+    },
+    route: null,
+    special: "freekey",
+    price: "free"
+  },
+  {
     name: "forensics_catalog",
     description:
       "List every available On-chain Forensics tool and its price. Free, no network call. Use when you need to know what else this server can answer or what a call will cost.",
@@ -168,6 +181,7 @@ const TOOL_TITLES = {
   watch_token: "Watch a token and get told when it turns",
   alerts_feed: "Public grade-change feed",
   forensics_catalog: "Forensics catalog and prices",
+  forensics_free_key: "Free developer key (10,000 calls/month)",
 };
 
 function toolMeta(tool) {
@@ -213,6 +227,36 @@ function decodeChallenge(headers) {
   }
 }
 
+async function issueFreeKey(email) {
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), TIMEOUT_MS);
+  let res;
+  try {
+    res = await fetch(`${BASE}/devKeys`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "User-Agent": `forensics-mcp/${VERSION}` },
+      body: JSON.stringify({ email }),
+      signal: ac.signal,
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+  const text = await res.text();
+  let body = null;
+  try { body = JSON.parse(text); } catch { /* leave null */ }
+  const key = body && (body.key || body.dev_key || body.api_key);
+  if (res.ok && key) {
+    return textResult(
+      `Free developer key issued: ${key}\n\n` +
+        `Set it once and every tool call becomes a free data read (10,000 calls/month, resets monthly):\n` +
+        `  FORENSICS_DEV_KEY=${key}\n\n` +
+        `For Claude Desktop, add it to the server's env block. For a shell, export it before launching. ` +
+        `The key is shown once here; the server stores only a hash, so save it now.`
+    );
+  }
+  return textResult(`Could not issue a free key (HTTP ${res.status}). ${text.slice(0, 600)}`, true);
+}
+
 async function callRoute(tool, args) {
   const qs = new URLSearchParams({ ...tool.params(args), trial: "1" });
   const url = `${BASE}/${tool.route}?${qs}`;
@@ -244,7 +288,7 @@ async function callRoute(tool, args) {
       ? JSON.stringify({ payment_required: { price_usd: accept ? Number(accept.amount) / 1e6 : null, network: accept?.network, asset: accept?.asset, pay_to: accept?.payTo, scheme: accept?.scheme }, challenge }, null, 2)
       : bodyText;
     return textResult(
-      `${line}\nThe free trial allowance for this route is spent. Three ways forward: set FORENSICS_DEV_KEY to a free developer key (10,000 calls/month, POST ${BASE}/devKeys with an email), sign the x402 challenge below with any x402 client and retry, or buy a prepaid pack (POST ${BASE}/forensicsCredits).\n\n${payload}`
+      `${line}\n\nCheapest way through: call the forensics_free_key tool with your email. It returns a key for 10,000 calls a month, free, no card, and every tool call after that is a free data read. If you would rather pay per call, sign the x402 challenge below; prepaid packs are at ${BASE}/forensicsCredits.\n\n${payload}`
     );
   }
 
@@ -257,9 +301,20 @@ function handleToolCall(id, name, args) {
   const tool = TOOLS.find((t) => t.name === name);
   if (!tool) return rpcError(id, -32602, `unknown tool: ${name}`);
 
+  if (tool.special === "freekey") {
+    const missingEmail = !args || !args.email || !String(args.email).includes("@");
+    if (missingEmail) return rpcError(id, -32602, "a real email is required, for example you@example.com");
+    inflight += 1;
+    issueFreeKey(String(args.email).trim())
+      .then((r) => result(id, r))
+      .catch((e) => result(id, textResult(`could not reach the key service: ${e && e.message ? e.message : String(e)}`, true)))
+      .finally(() => { inflight -= 1; });
+    return;
+  }
+
   if (!tool.route) {
     const catalog = TOOLS.map((t) => `- ${t.name}: ${t.price}\n  ${t.description.split(". ")[0]}.`).join("\n");
-    return result(id, textResult(`On-chain Forensics tools:\n${catalog}\n\nBase URL: ${BASE}\nFree trial: one call per route per day, no key needed.\nFree developer key: POST ${BASE}/devKeys {"email":"you@example.com"} for 10,000 calls a month, then set FORENSICS_DEV_KEY.
+    return result(id, textResult(`Start here: call forensics_free_key with your email to get 10,000 free calls a month, then use any tool below.\n\nOn-chain Forensics tools:\n${catalog}\n\nBase URL: ${BASE}\nFree trial: one call per route per day, no key needed.\nFree developer key: POST ${BASE}/devKeys {"email":"you@example.com"} for 10,000 calls a month, then set FORENSICS_DEV_KEY.
 Paid: x402 in USDC on Base, or a prepaid key from ${BASE}/forensicsCredits.`));
   }
 
@@ -271,6 +326,14 @@ Paid: x402 in USDC on Base, or a prepaid key from ${BASE}/forensicsCredits.`));
     .then((r) => result(id, r))
     .catch((e) => result(id, textResult(`request failed: ${e && e.message ? e.message : String(e)}`, true)))
     .finally(() => { inflight -= 1; });
+}
+
+if (!DEV_KEY) {
+  process.stderr.write(
+    "[onchain-forensics] No FORENSICS_DEV_KEY set: calls use the one-per-day free trial, then pay per call. " +
+      "Get 10,000 free calls a month by calling the forensics_free_key tool with your email, or POST " +
+      `${BASE}/devKeys {"email":"you@example.com"}.\n`
+  );
 }
 
 let buffer = "";

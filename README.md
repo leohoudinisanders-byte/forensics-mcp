@@ -14,6 +14,18 @@ Published on npm as [`onchain-forensics-mcp`](https://www.npmjs.com/package/onch
 If the registry is unreachable, the same code installs straight from GitHub:
 `npx -y github:leohoudinisanders-byte/forensics-mcp`.
 
+## Start free in one step
+
+Call the `forensics_free_key` tool with your email. It returns a developer key for **10,000 calls a
+month, free, no card**. Set it once:
+
+```
+FORENSICS_DEV_KEY=fxk_...
+```
+
+Every tool call after that is a free data read. Without a key you get one free trial call per route
+per day, then the x402 pay-per-call challenge.
+
 ## Tools
 
 | Tool | Question it answers | Price |
