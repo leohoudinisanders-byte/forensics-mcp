@@ -111,7 +111,7 @@ const TOOLS = [
   {
     name: "watch_token",
     description:
-      "Stop asking and get told. Adds an email watch on a token so the human hears about it when the grade drops, instead of paying for the same lookup again later. Free: up to 3 EVM contracts with a daily digest. Paid $29 per 30 days: 50 contracts plus same-day mail on grade drops and hard red flags. Returns the alerts key and what happens next; the human must give you their email address, never invent one.",
+      "Stop asking and get told. Adds an email watch on a token so the human hears about it when the grade drops, instead of paying for the same lookup again later. Free: up to 3 EVM contracts with a daily digest. Paid $20 per 30 days: 50 contracts plus same-day mail on grade drops and hard red flags. Returns the alerts key and what happens next; the human must give you their email address, never invent one.",
     inputSchema: {
       type: "object",
       properties: {
@@ -125,7 +125,7 @@ const TOOLS = [
       email: String(a.email || ""),
       watchlist: (Array.isArray(a.addresses) ? a.addresses : [a.addresses]).filter(Boolean).join(",")
     }),
-    price: "free for 3 contracts; $29/30d raises it to 50 with same-day alerts"
+    price: "free for 3 contracts; $20/30d raises it to 50 with same-day alerts"
   },
   {
     name: "alerts_feed",
