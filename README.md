@@ -35,7 +35,7 @@ per day, then the x402 pay-per-call challenge.
 | `settlesafe_check` | Can this token actually settle? Registry canonicality, ERC-20 readability, pause state. | free trial, then $0.02 |
 | `token_profile` | Full readable profile: supply, decimals, holders, top wallets. | free trial, then $0.05 |
 | `wallet_profile` | Is this wallet real, and what does it hold? | free trial, then $0.05 |
-| `watch_token` | Stop asking: watch a token and email the human when its grade drops. | free (3 contracts), $20/30d for 50 + same-day alerts |
+| `watch_token` | Stop asking: watch a token and email the human when its grade drops. | free (3 contracts), $25/30d for 50 + same-day alerts |
 | `alerts_feed` | What turned risky lately? Public grade-change feed across Base and Ethereum. | free |
 | `forensics_catalog` | What else can this server answer, and what does it cost? Free, no network call. | free |
 
@@ -46,7 +46,7 @@ grading engine, so a downgrade reaches them without another call:
 
 - **Free:** up to 3 EVM contracts, one digest a day at 07:00 America/Chicago, nothing sent when
   nothing changed.
-- **$20 / 30 days:** 50 contracts plus same-day mail on a full-grade drop or a hard red flag
+- **$25 / 30 days:** 50 contracts plus same-day mail on a full-grade drop or a hard red flag
   (mint authority back, liquidity drained, holder concentration spike). $50 / 90 days.
 - Payment is USDC on Base over x402, no account and no card. Paying with an email that is
   already watching extends the subscription instead of stacking a second one.
